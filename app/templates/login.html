@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<body>
+  <div class="login-container">
+    <h2>Login</h2>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('auth.login') }}">
+      {{ form.hidden_tag() }}
+
+      <div class="form-group">
+        {{ form.username.label }}
+        {{ form.username(placeholder="Enter your login", class="form-control") }}
+        {% if form.username.errors %}
+          <div class="error-message">
+            {% for error in form.username.errors %}
+              {{ error }}
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        {{ form.password.label }}
+        {{ form.password(placeholder="Enter your password", class="form-control") }}
+        {% if form.password.errors %}
+          <div class="error-message">
+            {% for error in form.password.errors %}
+              {{ error }}
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+
+      {{ form.submit(class="login-btn") }}
+
+      <div class="login-footer">
+        <p><a href="#">Forgot password?</a></p>
+      </div>
+    </form>
+  </div>
+</body>
+
+{% endblock %}
