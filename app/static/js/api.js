@@ -61,26 +61,56 @@ export async function triggerLogFetch(hostId) {
 // Panel Admina i Dashboard będą rzucać błędy, dopóki tego nie uzupełnisz.
 // Wzoruj się na funkcjach z sekcji HOSTS powyżej.
 
-/*
+
 export async function fetchIPs() {
-    // 1. Wykonaj fetch GET na '/api/ips'
-    // 2. Zwróć json
+    const res = await fetch('/api/ips');
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || `Błąd HTTP ${res.status}`);
+    }
+    return await res.json();
 }
 
 export async function createIP(data) {
-    // 1. Wykonaj fetch POST na '/api/ips' z danymi (body)
-    // 2. Obsłuż błędy (!res.ok)
+    const res = await fetch('/api/ips', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    });
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || `Błąd HTTP ${res.status}`);
+    }
+    return await res.json();
 }
 
 export async function updateIP(id, data) {
-    // PUT na /api/ips/<id>
+    const res = await fetch(`/api/ips/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    });
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || `Błąd HTTP ${res.status}`);
+    }
+    return await res.json();
 }
 
 export async function removeIP(id) {
-    // DELETE na /api/ips/<id>
+    const res = await fetch(`/api/ips/${id}`, { method: 'DELETE' });
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || `Błąd HTTP ${res.status}`);
+    }
+    return await res.json();
 }
 
 export async function fetchAlerts() {
-    // GET na /api/alerts
+    const res = await fetch('/api/alerts');
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || `Błąd HTTP ${res.status}`);
+    }
+    return await res.json();
 }
-*/
