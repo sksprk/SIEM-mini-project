@@ -70,7 +70,40 @@ class LogAnalyzer:
             
             # 6. Dodaj do sesji (db.session.add) i zwiększ licznik alerts_created.
             
-            pass # Usuń to po implementacji
+            # 1. Sprawdź, czy IP istnieje w rejestrze
+            ip_entry = IPRegistry.query.filter_by(ip_address=ip).first()
+            now = datetime.now(timezone.utc)
+
+            if not ip_entry:
+                # 2. Jeśli nie ma -> dodaj jako UNKNOWN
+                ip_entry = IPRegistry(ip_address=ip, status='UNKNOWN', last_seen=now)
+                db.session.add(ip_entry)
+            else:
+                # 3. Jeśli jest -> zaktualizuj last_seen
+                ip_entry.last_seen = now
+
+            # 4. Ustal poziom alertu i treść
+            severity = 'WARNING'
+            message = f"{row['alert_type']} detected from {ip} (user: {user})"
+
+            if ip_entry.status == 'BANNED':
+                severity = 'CRITICAL'
+                message = f"{message} -- IP is BANNED"
+            elif ip_entry.status == 'TRUSTED':
+                # Pomijamy alerty dla zaufanych adresów
+                continue
+
+            # 5. Stwórz obiekt Alert i dodaj do sesji
+            new_alert = Alert(
+                host_id=host_id,
+                alert_type=row['alert_type'],
+                source_ip=ip,
+                severity=severity,
+                message=message,
+                timestamp=now
+            )
+            db.session.add(new_alert)
+            alerts_created += 1
 
         # Zatwierdzenie zmian w bazie
         db.session.commit()

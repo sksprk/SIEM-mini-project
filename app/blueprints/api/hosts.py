@@ -136,42 +136,87 @@ def fetch_logs(host_id):
     
     host_os = host.os_type
     if host_os == "LINUX":
-        pass
+        ssh_user = current_app.config.get("SSH_DEFAULT_USER", "vagrant")
+        ssh_port = current_app.config.get("SSH_DEFAULT_PORT", 2222)
+        ssh_key = current_app.config.get("SSH_KEY_FILE")
+        try:
+            with RemoteClient(host=host.ip_address, user=ssh_user, port=ssh_port, key_file=ssh_key) as remote:
+                logs = LogCollector.get_linux_logs(remote, last_fetch_time=log_source.last_fetch)
+        except Exception as e:
+            return jsonify({"error": f"SSH error: {str(e)}"}), 500
     elif host_os == "WINDOWS":
-        pass
+        try:
+            with WinClient() as win:
+                logs = LogCollector.get_windows_logs(win, last_fetch_time=log_source.last_fetch)
+        except Exception as e:
+            return jsonify({"error": f"WinClient error: {str(e)}"}), 500
     else:
         return jsonify({"error": "Nieznany typ OS"}), 400
+    # Zapis logów do Parquet
+    filename, record_count = DataManager.save_logs_to_parquet(logs, host.id)
+    if not filename:
+        return jsonify({"message": "Brak nowych logów", "alerts": 0}), 200
 
-    # Na razie zwracamy błąd 501 (Not Implemented)
-    return jsonify({"message": "Funkcja API nie jest jeszcze gotowa", "alerts": 0}), 501
+    # Aktualizacja źródła i archiwum
+    log_source.last_fetch = datetime.now(timezone.utc)
+    archive = LogArchive(host_id=host.id, filename=filename, record_count=record_count)
+    db.session.add(archive)
+    db.session.commit()
+
+    # Analiza i zwrot liczby alertów
+    alerts = LogAnalyzer.analyze_parquet(filename, host.id)
+    return jsonify({"message": "Logs processed", "alerts": alerts, "records": record_count}), 200
 
 
 # TODO: ZADANIE 3 - API DLA REJESTRU IP I ALERTÓW
 # Poniższe endpointy są zakomentowane. Musisz je odblokować i ewentualnie uzupełnić,
 # aby Panel Admina mógł zarządzać adresami IP, a Dashboard wyświetlać alerty.
 
-# @api_bp.route("/ips", methods=["GET"])
-# def get_ips():
-#     ips = IPRegistry.query.order_by(IPRegistry.last_seen.desc()).all()
-#     # Zwróć listę JSON
-#     pass
+@api_bp.route("/ips", methods=["GET"])
+def get_ips():
+    ips = IPRegistry.query.order_by(IPRegistry.last_seen.desc()).all()
+    result = []
+    for ip in ips:
+        result.append({
+            'id': ip.id,
+            'ip_address': ip.ip_address,
+            'status': ip.status,
+            'last_seen': ip.last_seen.strftime('%Y-%m-%d %H:%M:%S') if ip.last_seen else None
+        })
+    return jsonify(result), 200
 
-# @api_bp.route("/ips", methods=["POST"])
-# def add_ip():
-#     # Dodaj nowe IP (pamiętaj o commit)
-#     pass
+@api_bp.route("/ips", methods=["POST"])
+def add_ip():
+    data = request.get_json()
+    if not data or 'ip_address' not in data:
+        return jsonify({"error": "Brak ip_address"}), 400
+    if IPRegistry.query.filter_by(ip_address=data['ip_address']).first():
+        return jsonify({"error": "IP już istnieje"}), 409
+    status = data.get('status', 'UNKNOWN')
+    new_ip = IPRegistry(ip_address=data['ip_address'], status=status)
+    db.session.add(new_ip)
+    db.session.commit()
+    return jsonify({'id': new_ip.id, 'ip_address': new_ip.ip_address, 'status': new_ip.status}), 201
 
-# @api_bp.route("/ips/<int:ip_id>", methods=["PUT"])
-# def update_ip(ip_id):
-#     # Edycja statusu
-#     pass
+@api_bp.route("/ips/<int:ip_id>", methods=["PUT"])
+def update_ip(ip_id):
+    ip = IPRegistry.query.get_or_404(ip_id)
+    data = request.get_json()
+    if not data:
+        return jsonify({"error": "Brak danych"}), 400
+    if 'status' in data:
+        ip.status = data['status']
+    db.session.commit()
+    return jsonify({'id': ip.id, 'ip_address': ip.ip_address, 'status': ip.status}), 200
 
-# @api_bp.route("/ips/<int:ip_id>", methods=["DELETE"])
-# def delete_ip(ip_id):
-#     # Usuwanie
-#     pass
+@api_bp.route("/ips/<int:ip_id>", methods=["DELETE"])
+def delete_ip(ip_id):
+    ip = IPRegistry.query.get_or_404(ip_id)
+    db.session.delete(ip)
+    db.session.commit()
+    return jsonify({"message": "Usunięto IP"}), 200
 
-# @api_bp.route("/alerts", methods=["GET"])
-# def get_recent_alerts():
-#     # Zwróć 20 ostatnich alertów posortowanych malejąco po dacie
-#     pass
+@api_bp.route("/alerts", methods=["GET"])
+def get_recent_alerts():
+    alerts = Alert.query.order_by(Alert.timestamp.desc()).limit(20).all()
+    return jsonify([a.to_dict() for a in alerts]), 200
