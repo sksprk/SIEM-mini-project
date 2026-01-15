@@ -19,7 +19,6 @@ api_bp = Blueprint("api_hosts", __name__)
 # --- CRUD HOSTS (GOTOWE - ABY UI DZIAŁAŁO) ---
 
 @api_bp.route("/hosts", methods=["GET"])
-@login_required
 def get_hosts():
     hosts = Host.query.all()
     return jsonify([h.to_dict() for h in hosts])
@@ -61,11 +60,11 @@ def update_host(host_id):
 @login_required
 def get_ssh_info(host_id):
     host = Host.query.get_or_404(host_id)
-    ssh_user = current_app.config.get("SSH_DEFAULT_USER", "vagrant")
-    ssh_port = current_app.config.get("SSH_DEFAULT_PORT", 2222)
-    ssh_key = current_app.config.get("SSH_KEY_FILE")
+    ssh_user = current_app.config.get("SSH_DEFAULT_USER", "test")
+    ssh_port = current_app.config.get("SSH_DEFAULT_PORT", 22)
+    ssh_pass = current_app.config.get("SSH_PASS")
     try:
-        with RemoteClient(host=host.ip_address, user=ssh_user, port=ssh_port, key_file=ssh_key) as remote:
+        with RemoteClient(host=host.ip_address, user=ssh_user, port=ssh_port, password=ssh_pass) as remote:
             ram_out, _ = remote.run("free -m | grep Mem | awk '{print $7}'")
             disk_percentage, _ = remote.run("df -h | grep '/$' | awk '{print $5}'")
             if not disk_percentage: disk_percentage, _ = remote.run("df -h | grep '/dev/sda1' | awk '{print $5}'")
@@ -88,7 +87,6 @@ def get_ssh_info(host_id):
         return jsonify({"error": f"Błąd połączenia: {str(e)}"}), 500
 
 @api_bp.route("/hosts/<int:host_id>/windows-info", methods=["GET"])
-@login_required
 def get_windows_info(host_id):
     import psutil
     host = Host.query.get_or_404(host_id)
@@ -146,11 +144,11 @@ def fetch_logs(host_id):
     
     host_os = host.os_type
     if host_os == "LINUX":
-        ssh_user = current_app.config.get("SSH_DEFAULT_USER", "vagrant")
-        ssh_port = current_app.config.get("SSH_DEFAULT_PORT", 2222)
-        ssh_key = current_app.config.get("SSH_KEY_FILE")
+        ssh_user = current_app.config.get("SSH_DEFAULT_USER", "test")
+        ssh_port = current_app.config.get("SSH_DEFAULT_PORT", 22)
+        ssh_pass = current_app.config.get("SSH_PASS")
         try:
-            with RemoteClient(host=host.ip_address, user=ssh_user, port=ssh_port, key_file=ssh_key) as remote:
+            with RemoteClient(host=host.ip_address, user=ssh_user, port=ssh_port, password=ssh_pass) as remote:
                 logs = LogCollector.get_linux_logs(remote, last_fetch_time=log_source.last_fetch)
         except Exception as e:
             return jsonify({"error": f"SSH error: {str(e)}"}), 500

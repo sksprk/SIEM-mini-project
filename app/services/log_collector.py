@@ -74,6 +74,7 @@ class LogCollector:
         # 1. Failed Password
         match = LogCollector.LINUX_PATTERNS['failed_password'].search(message)
         if match:
+            print("DEBUG: Matched failed_password")
             return {
                 'timestamp': timestamp,
                 'alert_type': 'FAILED_LOGIN',

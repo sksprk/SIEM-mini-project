@@ -38,6 +38,7 @@ class LogAnalyzer:
         for index, row in threats.iterrows():
             ip = row['source_ip']
             user = row.get('user', 'unknown')
+            print(f"{ip}, {user}")
             
             # Ignorujemy lokalne
             if ip in ['LOCAL', 'LOCAL_CONSOLE', '127.0.0.1', '::1']:
