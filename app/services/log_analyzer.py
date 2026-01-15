@@ -15,9 +15,9 @@ class LogAnalyzer:
         """
         Główna funkcja analityczna.
         """
-        # Clear the entire database at the beginning
-        db.session.query(Alert).delete()
-        db.session.commit()
+        # # Clear the entire database at the beginning
+        # db.session.query(Alert).delete()
+        # db.session.commit()
         
         # 1. Wczytanie danych (To masz gotowe)
         df = DataManager.load_logs(filename)
@@ -42,10 +42,21 @@ class LogAnalyzer:
         for index, row in threats.iterrows():
             ip = row['source_ip']
             user = row.get('user', 'unknown')
+            ts = row['timestamp']
             print(f"{ip}, {user}")
             
             # Ignorujemy lokalne
             if ip in ['LOCAL', 'LOCAL_CONSOLE', '127.0.0.1', '::1']:
+                continue
+
+            exists = Alert.query.filter_by(
+                host_id=host_id,
+                source_ip=ip,
+                timestamp=ts,
+                alert_type=row['alert_type']
+            ).first()
+
+            if exists:
                 continue
 
             # =======================================================
@@ -77,7 +88,10 @@ class LogAnalyzer:
             
             # 1. Sprawdź, czy IP istnieje w rejestrze
             ip_entry = IPRegistry.query.filter_by(ip_address=ip).first()
-            now = datetime.now(timezone.utc)
+            log_ts = row['timestamp']
+            # Sprawdzanie formatu danych, strefa czasowa
+            if log_ts.tzinfo is None:
+                log_ts = log_ts.replace(tzinfo=timezone.utc)
 
             if not ip_entry:
                 # 2. Jeśli nie ma -> dodaj jako UNKNOWN
@@ -85,7 +99,15 @@ class LogAnalyzer:
                 db.session.add(ip_entry)
             else:
                 # 3. Jeśli jest -> zaktualizuj last_seen
-                ip_entry.last_seen = max(row['timestamp'], ip_entry.last_seen)
+                # Aktualizacja last_seen + korekcja strefa czasowa
+                db_ts = ip_entry.last_seen
+                if db_ts and db_ts.tzinfo is None:
+                    db_ts = db_ts.replace(tzinfo=timezone.utc)
+                if db_ts is None:
+                    ip_entry.last_seen = log_ts
+                else:
+                    ip_entry.last_seen = max(log_ts, db_ts)
+                # ip_entry.last_seen = max(row['timestamp'], ip_entry.last_seen)
             # 4. Ustal poziom alertu i treść
             severity = 'WARNING'
             message = f"{row['alert_type']} detected from {ip} (user: {user})"

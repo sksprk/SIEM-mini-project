@@ -1,7 +1,7 @@
 # app/services/log_collector.py
 import re
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 
 class LogCollector:
     """
@@ -25,7 +25,7 @@ class LogCollector:
         logs = []
         
         # Budowanie komendy: pobierz JSON z journalctl
-        cmd = "sudo journalctl -u ssh -o json --no-pager"
+        cmd = "sudo journalctl -o json --no-pager"
         
         if last_fetch_time:
             since_str = last_fetch_time.strftime("%Y-%m-%d %H:%M:%S")
@@ -50,7 +50,7 @@ class LogCollector:
                     
                     # Konwersja czasu (mikrosekundy -> datetime)
                     ts_micro = int(entry.get('__REALTIME_TIMESTAMP', 0))
-                    timestamp = datetime.fromtimestamp(ts_micro / 1_000_000)
+                    timestamp = datetime.fromtimestamp(ts_micro / 1_000_000, tz=timezone.utc)
 
                     # Analiza treści (Logika Regex)
                     parsed = LogCollector._parse_linux_message(message, timestamp)
@@ -122,7 +122,7 @@ class LogCollector:
         
         if last_fetch_time:
             # Formatowanie daty dla PowerShell: 'yyyy-MM-dd HH:mm:ss'
-            ts_str = last_fetch_time.strftime('%Y-%m-%d %H:%M:%S')
+            ts_str = last_fetch_time.strftime('%Y-%m-%dT%H:%M:%S')
             # StartTime musi być rzutowane na [datetime]
             filter_script = f"@{{LogName='Security'; Id=4625; StartTime=[datetime]'{ts_str}'}}"
             params = "" # Pobierz wszystko od tej daty
@@ -142,7 +142,7 @@ class LogCollector:
             "   $data = @{}; "
             "   $xml.Event.EventData.Data | ForEach-Object { $data[$_.Name] = $_.'#text' }; "
             "   [PSCustomObject]@{ "
-            "       Timestamp = $_.TimeCreated.ToString('yyyy-MM-dd HH:mm:ss'); "
+            "       Timestamp = $_.TimeCreated.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss'); "
             "       IpAddress = $data['IpAddress']; "
             "       TargetUserName = $data['TargetUserName']; "
             "       EventId = $_.Id "
@@ -175,9 +175,11 @@ class LogCollector:
                 
                 # Konwersja daty (String -> Datetime)
                 try:
-                    timestamp = datetime.strptime(ts_str, "%Y-%m-%d %H:%M:%S")
+                    dt_naive = datetime.strptime(ts_str, "%Y-%m-%dT%H:%M:%S")
+                    timestamp = dt_naive.replace(tzinfo=timezone.utc)
+
                 except (ValueError, TypeError):
-                    timestamp = datetime.now()
+                    timestamp = datetime.now(timezone.utc)
 
                 # Normalizacja IP ("-" oznacza logowanie lokalne)
                 if not ip or ip == '-':
