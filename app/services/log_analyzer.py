@@ -15,6 +15,10 @@ class LogAnalyzer:
         """
         Główna funkcja analityczna.
         """
+        # Clear the entire database at the beginning
+        db.session.query(Alert).delete()
+        db.session.commit()
+        
         # 1. Wczytanie danych (To masz gotowe)
         df = DataManager.load_logs(filename)
         
@@ -77,12 +81,11 @@ class LogAnalyzer:
 
             if not ip_entry:
                 # 2. Jeśli nie ma -> dodaj jako UNKNOWN
-                ip_entry = IPRegistry(ip_address=ip, status='UNKNOWN', last_seen=now)
+                ip_entry = IPRegistry(ip_address=ip, status='UNKNOWN', last_seen=row['timestamp'])
                 db.session.add(ip_entry)
             else:
                 # 3. Jeśli jest -> zaktualizuj last_seen
-                ip_entry.last_seen = now
-
+                ip_entry.last_seen = max(row['timestamp'], ip_entry.last_seen)
             # 4. Ustal poziom alertu i treść
             severity = 'WARNING'
             message = f"{row['alert_type']} detected from {ip} (user: {user})"
@@ -101,7 +104,7 @@ class LogAnalyzer:
                 source_ip=ip,
                 severity=severity,
                 message=message,
-                timestamp=now
+                timestamp=row['timestamp']
             )
             db.session.add(new_alert)
             alerts_created += 1
