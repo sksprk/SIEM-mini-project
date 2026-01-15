@@ -11,10 +11,16 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.String(256))
 
     def set_password(self, password):
+        """
+        Tworzy hash hasła przy użyciu bezpiecznego algorytmu.
+        """
         passhash = generate_password_hash(password)
         self.password_hash = passhash
 
     def check_password(self, password):
+        """
+        Weryfikuje, czy podane hasło zgadza się z hashem zapisanym w bazie.
+        """
         return check_password_hash(self.password_hash, password)
 
 # === MODELE SYSTEMOWE (GOTOWE) ===

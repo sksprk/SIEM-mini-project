@@ -14,26 +14,17 @@ def login():
 
     if form.validate_on_submit():
         username = form.username.data
-        user = User.query.filter_by(username=username).first()
+        # Pobieranie użytkownika z bazy danych
+        user = User.query.filter_by(username=form.username.data).first()
+        # Sprawdzenie czy użytkownik istnieje i czy hasło jest poprawne
         if user and user.check_password(form.password.data):
+            # TAK -> Zaloguj
             login_user(user)
             flash('Zalogowano pomyślnie!', 'success')
             return redirect(url_for('ui.config'))
         else:
             flash('Błąd logowania', 'danger')
             return redirect(url_for('auth.login'))
-        # TODO: ZADANIE 1 - LOGOWANIE
-        # 1. Pobierz użytkownika z bazy danych na podstawie form.username.data
-        # 2. Sprawdź hasło używając metody user.check_password(form.password.data)
-        # 3. Jeśli poprawne:
-        #    - użyj funkcji login_user(user)
-        #    - wyświetl flash('Zalogowano pomyślnie!', 'success')
-        #    - przekieruj do ui.config
-        # 4. Jeśli błędne:
-        #    - wyświetl flash('Błąd logowania', 'danger')
-        
-        flash('Mechanizm logowania nie jest jeszcze zaimplementowany!', 'warning')
-        # pass
 
     return render_template('login.html', form=form)
 
