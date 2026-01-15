@@ -42,21 +42,14 @@ class LogAnalyzer:
         for index, row in threats.iterrows():
             ip = row['source_ip']
             user = row.get('user', 'unknown')
-            ts = row['timestamp']
+            log_ts = row['timestamp']
             print(f"{ip}, {user}")
+            # Sprawdzanie formatu danych, strefa czasowa
+            if log_ts.tzinfo is None:
+                log_ts = log_ts.replace(tzinfo=timezone.utc)
             
             # Ignorujemy lokalne
             if ip in ['LOCAL', 'LOCAL_CONSOLE', '127.0.0.1', '::1']:
-                continue
-
-            exists = Alert.query.filter_by(
-                host_id=host_id,
-                source_ip=ip,
-                timestamp=ts,
-                alert_type=row['alert_type']
-            ).first()
-
-            if exists:
                 continue
 
             # =======================================================
@@ -88,10 +81,7 @@ class LogAnalyzer:
             
             # 1. Sprawdź, czy IP istnieje w rejestrze
             ip_entry = IPRegistry.query.filter_by(ip_address=ip).first()
-            log_ts = row['timestamp']
-            # Sprawdzanie formatu danych, strefa czasowa
-            if log_ts.tzinfo is None:
-                log_ts = log_ts.replace(tzinfo=timezone.utc)
+            
 
             if not ip_entry:
                 # 2. Jeśli nie ma -> dodaj jako UNKNOWN
@@ -112,11 +102,30 @@ class LogAnalyzer:
             severity = 'WARNING'
             message = f"{row['alert_type']} detected from {ip} (user: {user})"
 
+            # USTALENIE OCZEKIWANEGO POZIOMU ALERTU
+            target_severity = 'WARNING'
+            target_message = f"{row['alert_type']} detected from {ip} (user: {user})"
+
             if ip_entry.status == 'BANNED':
-                severity = 'CRITICAL'
-                message = f"{message} -- IP is BANNED"
+                target_severity = 'CRITICAL'
+                target_message = f"{target_message} -- IP is BANNED"
             elif ip_entry.status == 'TRUSTED':
-                # Pomijamy alerty dla zaufanych adresów
+                continue
+
+            existing_alert = Alert.query.filter_by(
+                host_id=host_id,
+                source_ip=ip,
+                alert_type=row['alert_type'],
+                timestamp=log_ts  # Porównanie dokładnego czasu zdarzenia
+            ).first()
+
+            if existing_alert:
+                # ZAMIAST CONTINUE: Sprawdzamy, czy trzeba zaktualizować status!
+                if existing_alert.severity != target_severity:
+                    print(f"DEBUG: Aktualizacja alertu {existing_alert.id} -> {target_severity}")
+                    existing_alert.severity = target_severity
+                    existing_alert.message = target_message
+                # Jeśli severity się zgadza, nic nie robimy
                 continue
 
             # 5. Stwórz obiekt Alert i dodaj do sesji
@@ -124,8 +133,8 @@ class LogAnalyzer:
                 host_id=host_id,
                 alert_type=row['alert_type'],
                 source_ip=ip,
-                severity=severity,
-                message=message,
+                severity=target_severity,
+                message=target_message,
                 timestamp=row['timestamp']
             )
             db.session.add(new_alert)

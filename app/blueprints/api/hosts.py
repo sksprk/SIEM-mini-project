@@ -19,6 +19,7 @@ api_bp = Blueprint("api_hosts", __name__)
 # --- CRUD HOSTS (GOTOWE - ABY UI DZIAŁAŁO) ---
 
 @api_bp.route("/hosts", methods=["GET"])
+@login_required
 def get_hosts():
     hosts = Host.query.all()
     return jsonify([h.to_dict() for h in hosts])
@@ -81,12 +82,13 @@ def get_ssh_info(host_id):
 
             return jsonify({
                 "free_ram_mb": ram_out.strip(), "disk_info": disk_percentage.strip(),
-                "disk_total": disk_total.strip(), "cpu_load": cpu_load.strip(), "uptime_hours": uptime_formatted
+                "disk_total": disk_total.strip(), "cpu_load": f'{float(cpu_load.strip())*100}%', "uptime_hours": uptime_formatted
             }), 200
     except Exception as e:
         return jsonify({"error": f"Błąd połączenia: {str(e)}"}), 500
 
 @api_bp.route("/hosts/<int:host_id>/windows-info", methods=["GET"])
+@login_required
 def get_windows_info(host_id):
     import psutil
     host = Host.query.get_or_404(host_id)

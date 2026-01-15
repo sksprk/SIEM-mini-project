@@ -5,6 +5,7 @@ from flask_login import login_required
 ui_bp = Blueprint('ui', __name__)
 
 @ui_bp.route('/')
+@login_required
 def index():
     # To jest teraz Dashboard Monitoringu
     return render_template('index.html')

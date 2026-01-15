@@ -3,17 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Moja Strona{% endblock %}</title>
+    <title>{% block title %}Szymon Kasperek, Borys Jarnot-Bałuszek{% endblock %}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <!-- Główny skrypt modułowy -->
     <script type="module" src="{{ url_for('static', filename='js/main.js') }}" defer></script>
 </head>
-<body>
+<body class="d-flex flex-column min-vh-100">
 
 <nav class="navbar navbar-expand-lg navbar-dark sticky-top bg-dark">
   <div class="container">
-    <a class="navbar-brand" href="{{ url_for('ui.index') }}">Moja Strona</a>
+    <a class="navbar-brand" href="{{ url_for('ui.index') }}">Projekt miniSIEM - Szymon Kasperek, Borys Jarnot-Bałuszek</a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
       <span class="navbar-toggler-icon"></span>
     </button>
@@ -29,11 +29,11 @@
               <li class="nav-item">
                   <a class="nav-link" href="{{ url_for('ui.config') }}">Konfiguracja</a>
               </li>
-              <li class="nav-item">
+              <li class="nav-item d-flex align-items-center">
                   <a class="btn btn-outline-danger ms-2 btn-sm" href="{{ url_for('auth.logout') }}">Wyloguj</a>
               </li>
           {% else %}
-              <li class="nav-item">
+              <li class="nav-item d-flex align-items-center">
                   <a class="btn btn-primary ms-2 btn-sm" href="{{ url_for('auth.login') }}">Zaloguj</a>
               </li>
           {% endif %}
@@ -55,12 +55,12 @@
     {% endwith %}
 </div>
 
-<main>
+<main class="flex-grow-1">
     {% block content %}{% endblock %}
 </main>
 
 <footer class="py-4 bg-dark text-center text-white mt-auto">
-  <p class="mb-0">© 2025 Moja Strona - Lab 8</p>
+  <p class="mb-0">© 2025 Szymon Kasperek, Borys Jarnot-Bałuszek - Projekt miniSIEM</p>
 </footer>
 
 
