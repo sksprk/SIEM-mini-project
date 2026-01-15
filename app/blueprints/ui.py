@@ -10,7 +10,7 @@ def index():
     return render_template('index.html')
 
 @ui_bp.route('/config')
-@login_required
+@login_required # Blok dostępu dla niezalogowanych
 def config():
     # To jest nowa strona administracyjna
     return render_template('config.html')

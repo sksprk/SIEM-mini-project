@@ -3,6 +3,9 @@ from flask import Blueprint, jsonify, request, current_app
 from datetime import timezone, datetime
 import os
 
+# import login_required w ramach dodania do enpointów API
+from flask_login import login_required
+
 from app.models import Host, LogSource, LogArchive, Alert, IPRegistry
 from app.services.remote_client import RemoteClient
 from app.services.win_client import WinClient
@@ -16,11 +19,13 @@ api_bp = Blueprint("api_hosts", __name__)
 # --- CRUD HOSTS (GOTOWE - ABY UI DZIAŁAŁO) ---
 
 @api_bp.route("/hosts", methods=["GET"])
+@login_required
 def get_hosts():
     hosts = Host.query.all()
     return jsonify([h.to_dict() for h in hosts])
 
 @api_bp.route("/hosts", methods=["POST"])
+@login_required
 def add_host():
     data = request.get_json()
     if not data: return jsonify({"error": "Brak danych"}), 400
@@ -32,6 +37,7 @@ def add_host():
     return jsonify(new_host.to_dict()), 201
 
 @api_bp.route("/hosts/<int:host_id>", methods=["DELETE"])
+@login_required
 def delete_host(host_id):
     host = Host.query.get_or_404(host_id)
     db.session.delete(host)
@@ -39,6 +45,7 @@ def delete_host(host_id):
     return jsonify({"message": "Usunięto hosta"}), 200
 
 @api_bp.route("/hosts/<int:host_id>", methods=["PUT"])
+@login_required
 def update_host(host_id):
     host = Host.query.get_or_404(host_id)
     data = request.get_json()
@@ -51,6 +58,7 @@ def update_host(host_id):
 # --- MONITORING LIVE (GOTOWE) ---
 
 @api_bp.route("/hosts/<int:host_id>/ssh-info", methods=["GET"])
+@login_required
 def get_ssh_info(host_id):
     host = Host.query.get_or_404(host_id)
     ssh_user = current_app.config.get("SSH_DEFAULT_USER", "vagrant")
@@ -80,6 +88,7 @@ def get_ssh_info(host_id):
         return jsonify({"error": f"Błąd połączenia: {str(e)}"}), 500
 
 @api_bp.route("/hosts/<int:host_id>/windows-info", methods=["GET"])
+@login_required
 def get_windows_info(host_id):
     import psutil
     host = Host.query.get_or_404(host_id)
@@ -110,6 +119,7 @@ def get_windows_info(host_id):
 # ===================================================================
 
 @api_bp.route("/hosts/<int:host_id>/logs", methods=["POST"])
+@login_required
 def fetch_logs(host_id):
     host = Host.query.get_or_404(host_id)
     
@@ -173,6 +183,7 @@ def fetch_logs(host_id):
 # aby Panel Admina mógł zarządzać adresami IP, a Dashboard wyświetlać alerty.
 
 @api_bp.route("/ips", methods=["GET"])
+@login_required
 def get_ips():
     ips = IPRegistry.query.order_by(IPRegistry.last_seen.desc()).all()
     result = []
@@ -186,6 +197,7 @@ def get_ips():
     return jsonify(result), 200
 
 @api_bp.route("/ips", methods=["POST"])
+@login_required
 def add_ip():
     data = request.get_json()
     if not data or 'ip_address' not in data:
@@ -199,6 +211,7 @@ def add_ip():
     return jsonify({'id': new_ip.id, 'ip_address': new_ip.ip_address, 'status': new_ip.status}), 201
 
 @api_bp.route("/ips/<int:ip_id>", methods=["PUT"])
+@login_required
 def update_ip(ip_id):
     ip = IPRegistry.query.get_or_404(ip_id)
     data = request.get_json()
@@ -210,6 +223,7 @@ def update_ip(ip_id):
     return jsonify({'id': ip.id, 'ip_address': ip.ip_address, 'status': ip.status}), 200
 
 @api_bp.route("/ips/<int:ip_id>", methods=["DELETE"])
+@login_required
 def delete_ip(ip_id):
     ip = IPRegistry.query.get_or_404(ip_id)
     db.session.delete(ip)
@@ -217,6 +231,7 @@ def delete_ip(ip_id):
     return jsonify({"message": "Usunięto IP"}), 200
 
 @api_bp.route("/alerts", methods=["GET"])
+@login_required
 def get_recent_alerts():
     alerts = Alert.query.order_by(Alert.timestamp.desc()).limit(20).all()
     return jsonify([a.to_dict() for a in alerts]), 200
