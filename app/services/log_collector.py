@@ -22,11 +22,16 @@ class LogCollector:
     # =========================================================================
     @staticmethod
     def get_linux_logs(ssh_client, last_fetch_time=None):
+        """
+        Pobiera logi z Linuxa przy użyciu journalctl przez SSH
+        Zwraca listę znormalizowanych słowników z danymi o zdarzeniach
+        """
         logs = []
         
         # Budowanie komendy: pobierz JSON z journalctl
         cmd = "sudo journalctl -o json --no-pager"
         
+        # Pobieramy tylko logi nowsze niż ostatnie sprawdzenie
         if last_fetch_time:
             since_str = last_fetch_time.strftime("%Y-%m-%d %H:%M:%S")
             cmd += f' --since "{since_str}"'
@@ -109,7 +114,7 @@ class LogCollector:
             }
         return None
 
- # =========================================================================
+    # =========================================================================
     # METODA 2: WINDOWS (PowerShell + XML Parsing)
     # =========================================================================
     @staticmethod

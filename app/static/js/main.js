@@ -1,6 +1,9 @@
 import { initDashboard } from './dashboard.js';
 import { initAdmin } from './admin.js';
 
+// Główny punkt wejścia aplikacji frontendowej
+// Prosty router uruchamiający odpowiednie skrypty w zależności od podstrony
+
 function main() {
     const path = window.location.pathname;
 

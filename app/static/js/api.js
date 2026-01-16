@@ -4,10 +4,12 @@
 
 // --- HOSTS (GOTOWE - WZÓR) ---
 export async function fetchHosts() {
+    // Pobiera listę wszystkich monitorowanych hostów
     const res = await fetch('/api/hosts');
     return await res.json();
 }
 export async function createHost(data) {
+    // Dodaje nowego hosta
     const res = await fetch('/api/hosts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -17,6 +19,7 @@ export async function createHost(data) {
     return await res.json();
 }
 export async function updateHost(id, data) {
+    // Aktualizuje dane hosta o podanym ID
     const res = await fetch(`/api/hosts/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -26,11 +29,14 @@ export async function updateHost(id, data) {
     return await res.json();
 }
 export async function removeHost(id) {
+    // Usuwa hosta
     await fetch(`/api/hosts/${id}`, { method: 'DELETE' });
 }
 
 // --- MONITORING / LOGI (GOTOWE) ---
 export async function checkHostStatus(id, osType) {
+    // Sprawdza stan zasobów hosta (RAM, CPU, Disk).
+    // Wybiera odpowiedni endpoint w zależności od systemu operacyjnego
     const endpoint = (osType === 'LINUX') 
         ? `/api/hosts/${id}/ssh-info` 
         : `/api/hosts/${id}/windows-info`;
@@ -44,6 +50,7 @@ export async function checkHostStatus(id, osType) {
 }
 
 export async function triggerLogFetch(hostId) {
+    // Wymusza ręczne pobranie logów ze zdalnego hosta i uruchamia analizę SIEM
     const res = await fetch(`/api/hosts/${hostId}/logs`, {
         method: 'POST'
     });
@@ -54,15 +61,11 @@ export async function triggerLogFetch(hostId) {
     return await res.json();
 }
 
-// ===============================================================
-// TODO: ZADANIE 4 - KOMUNIKACJA FRONTEND-BACKEND
-// ===============================================================
-// Brakuje funkcji do obsługi Rejestru IP oraz Alertów.
-// Panel Admina i Dashboard będą rzucać błędy, dopóki tego nie uzupełnisz.
-// Wzoruj się na funkcjach z sekcji HOSTS powyżej.
+// KOMUNIKACJA FRONTEND-BACKEND
 
 
 export async function fetchIPs() {
+    // Pobiera listę adresów IP z rejestru Threat Intel
     const res = await fetch('/api/ips');
     if (!res.ok) {
         const err = await res.json().catch(() => ({}));
@@ -72,6 +75,7 @@ export async function fetchIPs() {
 }
 
 export async function createIP(data) {
+    // Ręcznie dodaje adres IP do rejestru
     const res = await fetch('/api/ips', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -85,6 +89,7 @@ export async function createIP(data) {
 }
 
 export async function updateIP(id, data) {
+    // Aktualizuje status adresu IP
     const res = await fetch(`/api/ips/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -98,6 +103,7 @@ export async function updateIP(id, data) {
 }
 
 export async function removeIP(id) {
+    // Usuwa adres IP z rejestru
     const res = await fetch(`/api/ips/${id}`, { method: 'DELETE' });
     if (!res.ok) {
         const err = await res.json().catch(() => ({}));
@@ -107,6 +113,7 @@ export async function removeIP(id) {
 }
 
 export async function fetchAlerts() {
+    // Pobiera listę ostatnich alertów bezpieczeństwa
     const res = await fetch('/api/alerts');
     if (!res.ok) {
         const err = await res.json().catch(() => ({}));

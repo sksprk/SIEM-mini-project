@@ -2,16 +2,23 @@
 from flask import Blueprint, render_template
 from flask_login import login_required
 
+# Definicja Blueprintu 'ui', który grupuje wszystkie trasy zwracające widoki HTML
 ui_bp = Blueprint('ui', __name__)
 
 @ui_bp.route('/')
 @login_required
 def index():
-    # To jest teraz Dashboard Monitoringu
+    """
+    Główny widok aplikacji (dashboard)
+    Statystyki i alerty
+    """
     return render_template('index.html')
 
 @ui_bp.route('/config')
-@login_required # Blok dostępu dla niezalogowanych
+@login_required
 def config():
-    # To jest nowa strona administracyjna
+    """
+    Widok panelu administracyjnego
+    Dodawanie hostów, zarządzanie rejestrem IP
+    """
     return render_template('config.html')

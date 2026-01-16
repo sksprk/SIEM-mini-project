@@ -1,19 +1,21 @@
 import { createEl, clearContainer } from './dom.js';
 // Zauważ: Usuwamy importy fetchIPs itp., bo ich nie ma w api.js (student musi je dodać po napisaniu)
-import { fetchHosts, createHost, updateHost, removeHost } from './api.js'; 
-// TODO: Odkomentuj poniższy import, gdy uzupełnisz api.js
+import { fetchHosts, createHost, updateHost, removeHost } from './api.js';
 import { fetchIPs, createIP, updateIP, removeIP } from './api.js';
 
 // --- SEKCJA HOSTÓW ---
+// Elementy DOM odpowiedzialne za wyświetlanie i dodawanie hostów
 const hostsContainer = document.getElementById('hostsListAdmin');
 const hostForm = document.getElementById('hostForm');
 
 // --- SEKCJA IP (Ukryta) ---
+// Elementy DOM dla zarządzania adresami IP (Trusted/Banned)
 const ipContainer = document.getElementById('ipListAdmin');
 const ipForm = document.getElementById('ipForm');
 const refreshIPsBtn = document.getElementById('refreshIPsBtn');
 
 // --- MODALE ---
+// Zmienne przechowujące instancje modali Bootstrapa
 let hostModal = null;
 let ipModal = null;
 
@@ -32,9 +34,7 @@ export async function initAdmin() {
     }
 
      
-    // TODO: ZADANIE 3 (Frontend) - THREAT INTEL
-    // Odkomentuj obsługę zdarzeń dla Rejestru IP, gdy odblokujesz HTML w config.html
-    
+    // Event Listeners - Threat Intel (IP)
     if (ipForm) ipForm.addEventListener('submit', handleAddIP);
     if (refreshIPsBtn) refreshIPsBtn.addEventListener('click', refreshIPs);
     if (document.getElementById('saveIPBtn')) {
@@ -44,13 +44,14 @@ export async function initAdmin() {
     if (ipContainer) await refreshIPs();
     
 
-    // Start Hosty
+    // Pobranie danych startowych: lista IP i lista hostów
     if (hostsContainer) await refreshHosts();
 }
 
 // ======================= LOGIKA HOSTÓW (GOTOWA) =======================
 
 async function refreshHosts() {
+    // Pobiera i odświeża listę hostów w panelu admina
     clearContainer(hostsContainer);
     try {
         const hosts = await fetchHosts();
@@ -59,6 +60,7 @@ async function refreshHosts() {
 }
 
 function renderHostRow(host) {
+    // Tworzy element HTML dla pojedynczego hosta
     const item = createEl('div', ['list-group-item', 'd-flex', 'justify-content-between', 'align-items-center'], '', hostsContainer);
     
     const info = createEl('div', [], '', item);
@@ -69,9 +71,11 @@ function renderHostRow(host) {
 
     const btnGroup = createEl('div', ['btn-group', 'btn-group-sm'], '', item);
     
+    // Przycisk edycji - otwiera modal
     const editBtn = createEl('button', ['btn', 'btn-outline-secondary'], '✏️', btnGroup);
     editBtn.addEventListener('click', () => openHostModal(host));
 
+    // Przycisk usuwania
     const delBtn = createEl('button', ['btn', 'btn-outline-danger'], '🗑️', btnGroup);
     delBtn.addEventListener('click', async () => {
         if(confirm(`Usunąć hosta ${host.hostname}?`)) {
@@ -82,6 +86,7 @@ function renderHostRow(host) {
 }
 
 async function handleAddHost(e) {
+    // Obsługa formularza dodawania nowego hosta
     e.preventDefault();
     const data = {
         hostname: document.getElementById('hostName').value,
@@ -96,6 +101,7 @@ async function handleAddHost(e) {
 }
 
 function openHostModal(host) {
+    // Wypełnia i otwiera modal edycji hosta danymi wybranego obiektu
     document.getElementById('editHostId').value = host.id;
     document.getElementById('editHostName').value = host.hostname;
     document.getElementById('editHostIP').value = host.ip_address;
@@ -104,6 +110,7 @@ function openHostModal(host) {
 }
 
 async function handleSaveHost() {
+    // Wysyła zaktualizowane dane hosta do API
     const id = document.getElementById('editHostId').value;
     const data = {
         hostname: document.getElementById('editHostName').value,
@@ -120,11 +127,8 @@ async function handleSaveHost() {
 
 // ======================= LOGIKA IP REGISTRY (DO ODBLOKOWANIA) =======================
 
-
-// TODO: ZADANIE 3 (Frontend) - Odkomentuj całą poniższą sekcję
-// Uwaga: Funkcje fetchIPs, createIP itd. muszą zostać zaimplementowane w api.js!
-
 async function refreshIPs() {
+    // Pobiera i odświeża listę adresów IP (rejestr zaufanych/zbanowanych
     clearContainer(ipContainer);
     try {
         const ips = await fetchIPs(); // <-- To musi działać w api.js
@@ -134,6 +138,7 @@ async function refreshIPs() {
 }
 
 function renderIPRow(ip) {
+    // Tworzy wiersz HTML dla wpisu w rejestrze IP
     const item = createEl('div', ['list-group-item', 'd-flex', 'justify-content-between', 'align-items-center'], '', ipContainer);
 
     const info = createEl('div', [], '', item);
@@ -144,6 +149,7 @@ function renderIPRow(ip) {
     
     createEl('span', ['fw-bold', 'font-monospace', 'me-2'], ip.ip_address, info);
 
+    // Formatowanie czasu 'Last Seen'
     let timeStr = '-';
     if (ip.last_seen && ip.last_seen !== '-') {
         const utcDate = new Date(ip.last_seen.replace(" ", "T") + "Z");
@@ -153,9 +159,11 @@ function renderIPRow(ip) {
 
     const btnGroup = createEl('div', ['btn-group', 'btn-group-sm'], '', item);
     
+    // Edycja statusu IP
     const editBtn = createEl('button', ['btn', 'btn-outline-secondary'], '✏️', btnGroup);
     editBtn.addEventListener('click', () => openIPModal(ip));
 
+    // Usuwanie IP z rejestru
     const delBtn = createEl('button', ['btn', 'btn-outline-danger'], '🗑️', btnGroup);
     delBtn.addEventListener('click', async () => {
         if(confirm(`Usunąć adres IP ${ip.ip_address} z rejestru?`)) {
@@ -168,6 +176,7 @@ function renderIPRow(ip) {
 }
 
 async function handleAddIP(e) {
+    // Ręczne dodawanie adresu IP do rejestru
     e.preventDefault();
     const data = {
         ip_address: document.getElementById('regIP').value,
@@ -181,6 +190,7 @@ async function handleAddIP(e) {
 }
 
 function openIPModal(ip) {
+    // Otwiera modal edycji statusu adresu IP
     document.getElementById('editIPId').value = ip.id;
     document.getElementById('editIPVal').value = ip.ip_address;
     document.getElementById('editIPStatus').value = ip.status;
@@ -188,6 +198,7 @@ function openIPModal(ip) {
 }
 
 async function handleSaveIP() {
+    //Zapisuje zmieniony status IP
     const id = document.getElementById('editIPId').value;
     const data = {
         ip_address: document.getElementById('editIPVal').value,

@@ -2,9 +2,11 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 
+# Wczytanie zmiennych środowiskowych z pliku .env
 load_dotenv()
 
 class Config:
+    # Używany do kryptograficznego podpisywania sesji i ochrony przed CSRF
     SECRET_KEY = os.getenv('SECRET_KEY', 'dev-key-bardzo-tajny')
     
     # Baza danych

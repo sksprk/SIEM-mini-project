@@ -1,12 +1,13 @@
 import { createEl, clearContainer } from './dom.js';
 import { fetchHosts, checkHostStatus, triggerLogFetch } from './api.js'; 
-// TODO: Po uzupełnieniu api.js odkomentuj import poniżej:
 import { fetchAlerts } from './api.js';
 
+// Elementy DOM
 const hostsContainer = document.getElementById('hostsContainer');
 const alertsBody = document.getElementById('alertsBody');
 
 export async function initDashboard() {
+    // Główna funkcja inicjalizująca widok Dashboardu
     if (!hostsContainer) return;
 
     await refreshHostsList();
@@ -17,6 +18,7 @@ export async function initDashboard() {
 }
 
 async function refreshHostsList() {
+    // Pobiera listę hostów z API i generuje ich kafelki
     clearContainer(hostsContainer);
     try {
         const hosts = await fetchHosts();
@@ -32,6 +34,7 @@ async function refreshHostsList() {
 }
 
 function renderDashboardRow(host) {
+    // Tworzy interfejs dla pojedynczego hosta
     const item = createEl('div', ['list-group-item', 'py-3', 'border-bottom'], '', hostsContainer);
     const row = createEl('div', ['row', 'align-items-center', 'flex-nowrap', 'g-0'], '', item);
     
@@ -51,16 +54,21 @@ function renderDashboardRow(host) {
     const colActions = createEl('div', ['col-3', 'text-end'], '', row);
     const btnGroup = createEl('div', ['btn-group', 'btn-group-sm'], '', colActions);
     
+    // Przycisk Status - sprawdza stan maszyny
     const checkBtn = createEl('button', ['btn', 'btn-outline-primary'], 'Status', btnGroup);
     checkBtn.addEventListener('click', () => handleCheckStatusFancy(host, colStatus, checkBtn));
 
+    // Przycisk Logi - uruchamia SIEM
     const logsBtn = createEl('button', ['btn', 'btn-outline-dark'], 'Logi', btnGroup);
     logsBtn.title = "Pobierz i przeanalizuj logi (SIEM)";
     logsBtn.addEventListener('click', () => handleFetchLogs(host, logsBtn));
 }
 
 async function handleCheckStatusFancy(host, container, btn) {
+    // Obsługa przycisku Status (łączenie się z hostem, pobranie danych i wyświetlenie jako kafelki)
     if(btn.disabled) return;
+
+    // Stan ładowania
     const originalText = btn.textContent;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
     btn.disabled = true;
@@ -70,6 +78,8 @@ async function handleCheckStatusFancy(host, container, btn) {
     try {
         const data = await checkHostStatus(host.id, host.os_type);
         clearContainer(container);
+
+        // Wyświetlenie statystyk w jednym wierszu
         const badgesRow = createEl('div', ['d-flex', 'justify-content-between', 'align-items-center', 'w-100'], '', container);
         addBadge(badgesRow, 'RAM', `${data.free_ram_mb} MB`, 'text-success');
         addBadge(badgesRow, 'HDD', data.disk_info, 'text-warning');
@@ -86,6 +96,7 @@ async function handleCheckStatusFancy(host, container, btn) {
 }
 
 async function handleFetchLogs(host, btn) {
+    // Obsługa przycisku Logi (pobranie logów na backendzie i odświeżenie tabeli alertów)
     if(btn.disabled) return;
     const originalText = btn.textContent;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
@@ -119,6 +130,7 @@ async function handleFetchLogs(host, btn) {
 }
 
 function addBadge(parent, label, value, colorClass) {
+    // Helper do tworzenia małych kafelków ze statystykami
     const box = createEl('div', ['text-center', 'border', 'rounded', 'bg-light', 'py-1'], '', parent);
     box.style.width = '24%'; 
     const lbl = createEl('div', ['text-muted', 'text-uppercase'], label, box);
@@ -135,9 +147,7 @@ async function refreshAlertsTable() {
     clearContainer(alertsBody);
 
     try {
-        // TODO: ZADANIE 4 - ODKOMENTUJ POBIERANIE ALERTÓW
-        // Obecnie funkcja fetchAlerts nie istnieje w api.js.
-        // Dopóki jej nie napiszesz, poniższa linia będzie rzucać błąd (Uncaught ReferenceError).
+        // POBIERANIE ALERTÓW
         
         const alerts = await fetchAlerts(); 
         
@@ -152,9 +162,12 @@ async function refreshAlertsTable() {
 
         alerts.forEach(alert => {
             const row = createEl('tr', [], '', alertsBody);
+
+            // Kolorowanie wierszy na podstawie Severity
             if (alert.severity === 'CRITICAL') row.classList.add('table-danger');
             else if (alert.severity === 'WARNING') row.classList.add('table-warning');
             
+            // Konwersja daty UTC z bazy na czas lokalny przeglądarki
             const utcDate = new Date(alert.timestamp.replace(" ", "T") + "Z");
             createEl('td', [], utcDate.toLocaleString(), row);
             createEl('td', ['fw-bold'], alert.host_name, row);
@@ -162,6 +175,7 @@ async function refreshAlertsTable() {
             createEl('td', ['font-monospace'], alert.source_ip || '-', row);
             createEl('td', [], alert.message, row);
             
+            // Kolumna Severity z Badgem
             const badgeCell = createEl('td', [], '', row);
             const badgeClasses = ['badge'];
             if (alert.severity === 'CRITICAL') badgeClasses.push('bg-danger');
