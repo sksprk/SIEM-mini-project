@@ -21,9 +21,9 @@ System działa w architekturze Klient-Serwer, wykorzystując **Python (Flask)** 
 ### 3. Silnik Analityczny (Threat Intelligence)
 * **Analiza:** Przetwarzanie logów przy użyciu biblioteki **Pandas**.
 * **Reputacja IP (IoC):** Automatyczna korelacja adresów IP atakujących z lokalną bazą wiedzy:
-    * 🟢 `TRUSTED` – Ignorowanie alertów.
+    * 🟢 `TRUSTED` – Alert o poziomie **INFO**.
     * 🔴 `BANNED` – Generowanie alertów o poziomie **CRITICAL**.
-    * ⚪ `UNKNOWN` – Rejestracja nowego IP do obserwacji.
+    * ⚪ `UNKNOWN` – Rejestracja nowego IP do obserwacji plus alert o poziomie **WARNING**.
 
 ### 4. Bezpieczeństwo Systemu (Self-Protection)
 * Panel administracyjny zabezpieczony logowaniem.
